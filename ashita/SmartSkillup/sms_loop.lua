@@ -384,8 +384,14 @@ function begin_loop(source, notify)
     active = true;
     ui.active(true);
 
-    -- RETURN: NEED TO START GETTING UP
-    if event_pauses.Resting and not me.getting_up then
+    -- RETURN: HEALING (casting is rejected while healing, so wait for full MP before stopping the heal)
+    local healing = me.status == RESTING_STATUS or event_pauses.Resting;
+    if healing and not me.getting_up then
+        update_me_vitals();
+        if me.mpp < 100 then
+            auto_resting = true; -- check_status_change sends "sms go" once MP is full
+            return logger(chat_colors.yellow, '[' .. verbiage[1] .. '] Healing until MP is full, then ' .. verbiage[2] .. ' the skillup session...');
+        end
         me.getting_up = true;
         windower.send_command('input /heal');
         end_timeout_and_decision(source, chat_colors.purple, '[NEW LOOP] Ending any scheduled timeout and decision...', true);
@@ -393,7 +399,7 @@ function begin_loop(source, notify)
         return logger(chat_colors.green, '[' .. verbiage[1] .. '] Getting up and ' .. verbiage[2] .. ' in 3 seconds...');
 
     -- RETURN: GET UP FASTER (just wait, the get-up unpause resumes the loop)
-    elseif event_pauses.Resting then
+    elseif healing then
         return logger(chat_colors.green, '[START] Resuming skillup session...');
     end
 
