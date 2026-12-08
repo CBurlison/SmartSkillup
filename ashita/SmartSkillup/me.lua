@@ -2,6 +2,7 @@
 -- Vitals, job, status and food data come from polling the shim. Packet- and event-driven updates are TODO.
 
 local compat = require('sms_compat')
+local sms_res = require('sms_res')
 
 me = T{}
 known_spells = T{} -- keep these separate to avoid bloating me data
@@ -36,8 +37,7 @@ function build_me_table()
 	update_me_zone()
 	update_me_party()
 	update_me_food_locations(true)
-	-- TODO(ashita): BLU spells (Windower used get_mjob_data), port once the spell list source is verified
-	me.blu_spells = T{}
+	update_me_blu_spells()
 end
 
 
@@ -183,6 +183,20 @@ end
 
 
 -------------------------------------------------------------------------------------------------------------------
+-- Updates me's assigned BLU spells (versus known BLU spells)
+-------------------------------------------------------------------------------------------------------------------
+function update_me_blu_spells()
+	me.blu_spells = T{}
+	if not S{me.main_job, me.sub_job}:contains('BLU') then return end
+	for _, id in ipairs(windower.ffxi.get_mjob_data().spells) do
+		local spell = sms_res.spell_by_id(id)
+		if spell then me.blu_spells:insert(spell.en) end
+	end
+end
+
+
+
+-------------------------------------------------------------------------------------------------------------------
 -- Refreshes me's job and levels (replaces the Windower job change packet; TODO(ashita): hook the packet)
 -- Returns true when the job or a level changed, so the caller can re-initialize.
 -------------------------------------------------------------------------------------------------------------------
@@ -194,6 +208,7 @@ function update_me_job()
 	me.main_job_id, me.main_job, me.main_job_level = p.main_job_id, p.main_job, p.main_job_level
 	me.sub_job_id, me.sub_job, me.sub_job_level = p.sub_job_id, p.sub_job, p.sub_job_level
 	if changed then
+		update_me_blu_spells()
 		logger(chat_colors.purple, '[JOB CHANGE] Job changed to ' .. me.main_job .. me.main_job_level .. '/' .. me.sub_job .. me.sub_job_level .. ', re-initializing...', true)
 	end
 	return changed

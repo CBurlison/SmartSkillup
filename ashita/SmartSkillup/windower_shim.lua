@@ -151,6 +151,45 @@ local function get_buffs()
     return out
 end
 
+-- Assigned BLU spells, read the same way as the blusets addon. Pattern and pointer layout come from blusets' bluemage.lua.
+-- UNVERIFIED v4 names: ashita.memory.find, AshitaCore:GetPointerManager():Get. Check against the SDK annotations.
+local blu_set_base = nil
+local function get_blu_set_base()
+    if blu_set_base == nil then
+        local pointer = ashita.memory.find('FFXiMain.dll', 0, 'C1E1032BC8B0018D????????????B9????????F3A55F5E5B', 10, 0)
+        if pointer == 0 then return nil end
+        local offset = ashita.memory.read_uint32(pointer)
+        if offset == 0 then return nil end
+        blu_set_base = offset
+    end
+    return blu_set_base
+end
+
+-- Matches Windower's get_mjob_data().spells: spell ids of the set BLU spells, empty slots omitted.
+local BLU_JOB_ID = 16
+local function get_mjob_data()
+    local out = { spells = {} }
+    local base = get_blu_set_base()
+    local player = AshitaCore:GetMemoryManager():GetPlayer()
+    if not base or not player then return out end
+
+    -- The sub-job BLU set lives at a different offset.
+    local offset = player:GetSubJob() == BLU_JOB_ID and 0xA0 or 0x04
+    local inventory = ashita.memory.read_uint32(AshitaCore:GetPointerManager():Get('inventory'))
+    if inventory == 0 then return out end
+    inventory = ashita.memory.read_uint32(inventory)
+    if inventory == 0 then return out end
+
+    local slots = ashita.memory.read_array((inventory + base) + offset, 0x14)
+    for i = 1, 0x14 do
+        local value = slots and slots[i]
+        if value and value ~= 0 then
+            out.spells[#out.spells + 1] = value + 512 -- blue magic spell ids start at 512
+        end
+    end
+    return out
+end
+
 -- Player status code (0 idle, 1 engaged, 33 resting), matching Windower's get_player().status.
 local function get_status()
     local player = GetPlayerEntity()
@@ -285,6 +324,7 @@ function shim.install()
         get_spell_recasts = get_spell_recasts,
         get_ability_recasts = get_ability_recasts,
         get_buffs = get_buffs,
+        get_mjob_data = get_mjob_data,
         get_status = get_status,
         get_mob_by_index = entity_to_mob,
         get_mob_by_target = get_mob_by_target,
