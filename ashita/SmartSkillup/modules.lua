@@ -207,6 +207,9 @@ end
 -- Returns true when a module action was started, which pauses the decision loop.
 function use_module()
     update_me_buffs();
+    -- Vitals must be fresh here: make_decision returns before its own vitals poll when a module acts,
+    -- so MP would otherwise stay stale and the module's MP checks would pass while the cast fails.
+    update_me_vitals();
     evaluate_composure_active();
     local convert, compo, refresh, haste, sublim = modules.convert, modules.compo, modules.refresh, modules.haste, modules.sublim;
     local resting = windower.ffxi.get_status() == RESTING_STATUS;
