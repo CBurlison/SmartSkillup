@@ -106,6 +106,12 @@ function M.ability_by_name(name)
     };
 end
 
+-- True when the player has learned the job ability with this id (IPlayer:HasAbility).
+function M.player_has_ability(id)
+    local player = AshitaCore:GetMemoryManager():GetPlayer();
+    return id ~= nil and player ~= nil and player:HasAbility(id) == true;
+end
+
 -- Returns { id, en, mp_cost, recast_delay, skill_id } or nil when the name is unknown.
 function M.spell_by_name(name)
     spell_name_index = spell_name_index or build_spell_name_index();

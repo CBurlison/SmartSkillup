@@ -62,7 +62,11 @@ end
 
 -- Job-ability readiness: checks the recast now, and reschedules itself for when the recast ends.
 function schedule_module_readiness(mod, immediate)
-    if not immediate then return schedule_module_readiness:schedule(2, mod, true); end
+    -- Just used: not ready until the recast check below confirms it, so the decision loop moves on.
+    if not immediate then
+        mod.ready = false;
+        return schedule_module_readiness:schedule(2, mod, true);
+    end
 
     local recast = windower.ffxi.get_ability_recasts()[mod.res.recast_id] or 0;
     if recast == 0 then
@@ -76,7 +80,7 @@ end
 -- Composure is applied while Refresh or Haste is active but not yet on the player.
 function evaluate_composure_active()
     local refresh, haste = modules.refresh, modules.haste;
-    modules.compo.active = ((refresh.active and not buffidactive[buff_ids.refresh])
+    modules.compo.active = modules.compo.available and ((refresh.active and not buffidactive[buff_ids.refresh])
         or (haste.active and not buffidactive[buff_ids.haste])) and true or false;
 end
 
@@ -129,7 +133,9 @@ function determine_modules()
     modules.refresh.available = refresh_spell ~= nil;
     modules.haste.available = haste_spell ~= nil;
     modules.convert.available = has_job('RDM', 40) and modules.convert.res ~= nil;
-    modules.compo.available = me.main_job == 'RDM' and me.main_job_level >= 50 and modules.compo.res ~= nil;
+    -- Composure must be learned too: the resource exists on every server version, but not every version grants it.
+    modules.compo.available = me.main_job == 'RDM' and me.main_job_level >= 50 and modules.compo.res ~= nil
+        and sms_res.player_has_ability(modules.compo.res.id);
     modules.sublim.available = has_job('SCH', 35) and modules.sublim.res ~= nil;
     modules.food.available = true;
     modules.mp_limit.available = true;
