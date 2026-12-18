@@ -1,6 +1,6 @@
 addon.name    = 'SmartSkillup';
 addon.author  = 'Roland-J, CBurlison';
-addon.version = '1.0.5';
+addon.version = '1.0.6';
 addon.desc    = 'Ashita port of SmartSkillup (in progress: shim and entry only).';
 addon.link    = 'https://github.com/CBurlison/SmartSkillup';
 
@@ -10,6 +10,7 @@ local shim = require('windower_shim');
 local compat = require('sms_compat');
 local last_job_check = 0;
 auto_shutdown = auto_shutdown or false; -- read by helpers.lua when the last session skill is capped
+party_spell_targets = party_spell_targets or false; -- when false, spells that can target party members only target <me>
 local initialize_sms;
 local check_job_change;
 local sms_ui;
@@ -499,6 +500,7 @@ local function print_help()
         'pauseon      - If active and unpaused, pauses the session.',
         'pauseoff     - If active and paused, unpauses the session.',
         'autoshutdown - If active, will perform /shutdown when the session\'s last remaining skill is capped.',
+        'partytargets - Toggles whether spells that can target party members may be cast on party members. Off by default; when off they only target yourself. (alias: partyt)',
         'addmodule    - Turns on the selected module. (aliases: addm)',
         'delmodule    - Turns off the selected module. (aliases: delm)',
         'togmodule    - Toggles the selected module. (alias: togm)',
@@ -599,6 +601,9 @@ local function dispatch(cmd)
     elseif verb == 'autoshutdown' then
         auto_shutdown = not auto_shutdown;
         print('[SmartSkillup] [AUTO-SHUTDOWN] Feature has been ' .. (auto_shutdown and 'activated; will /shutdown when last skill is capped' or 'deactivated') .. '.');
+    elseif verb == 'partytargets' or verb == 'partyt' then
+        party_spell_targets = not party_spell_targets;
+        print('[SmartSkillup] [PARTY TARGETS] Party-capable spells ' .. (party_spell_targets and 'may now target party members.' or 'will only target yourself.'));
     elseif verb == 'resetsession' then
         reset_session();
     elseif verb == 'debug' then

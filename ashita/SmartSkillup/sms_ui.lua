@@ -94,6 +94,9 @@ local function draw_header()
     imgui.SameLine();
     if color_button('AUTO-SHUTDOWN##sms_as', auto_shutdown and ORANGE or nil) then windower.send_command('sms autoshutdown'); end
     imgui.SameLine();
+    imgui.SameLine();
+    if color_button('PARTY##sms_party', party_spell_targets and ORANGE or nil) then windower.send_command('sms partytargets'); end
+    imgui.SameLine();
     if color_button('RELOAD##sms_reload', nil) then windower.send_command('input /addon reload SmartSkillup'); end
     imgui.TextUnformatted(status_text());
 end

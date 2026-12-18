@@ -518,8 +518,11 @@ function make_decision(source) -- must be global to both A) be called from above
         else
             -- RESOLVE TARGET STRING (<me>, <p1>, <t>)
             local target_string = (function()
-                -- SELF/PARTY SPELLS (Prefer trusts for ilvl target skillup chance multiplier)
+                -- SELF/PARTY SPELLS (Prefer trusts for ilvl target skillup chance multiplier; only when party targeting is enabled)
                 if spell.targets.Self and spell.targets.Party then
+                    if not party_spell_targets then
+                        return '<me>';
+                    end
                     for i = 1, 5, 1 do
                         local entity = windower.ffxi.get_mob_by_target('p' .. i);
                         local castable = not untargetable_trusts:contains((entity or {}).name);
